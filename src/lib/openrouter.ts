@@ -66,6 +66,18 @@ function selfHostedModelId(modelId: string) {
   return modelId.slice(SELF_HOSTED_MODEL_PREFIX.length);
 }
 
+function selfHostedGenerationOptions(modelId: string) {
+  const rawModelId = selfHostedModelId(modelId);
+  return {
+    // Structured question generation does not benefit from an unbounded reasoning trace, and
+    // Qwen3 otherwise may spend the whole request timeout thinking before returning JSON.
+    max_tokens: 4096,
+    ...(/\bqwen3(?:\.\d+)?\b/i.test(rawModelId)
+      ? { chat_template_kwargs: { enable_thinking: false } }
+      : {}),
+  };
+}
+
 /**
  * A small model on modest hardware reads a full manuscript slowly: on an 8 GB M2, Qwen2.5 3B takes
  * about a minute for a 14k-token prompt before generating at ~18 tokens/s, so the first card of a
@@ -599,6 +611,7 @@ async function callSelfHosted(input: {
           messages: [{ role: "user", content }],
           response_format: { type: "json_schema", json_schema: schema },
           temperature: 0.2,
+          ...selfHostedGenerationOptions(input.modelId),
         }),
         signal: AbortSignal.timeout(selfHostedTimeoutMs()),
       }),

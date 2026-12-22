@@ -73,6 +73,10 @@ to skip the first attempt when the endpoint is known to be text-only. Choosing t
 extraction" PDF engine does the same for any model, OpenRouter and direct Gemini included: only
 the extracted text is sent. Scanned PDFs still require OCR.
 
+Self-hosted Qwen3 models are requested with thinking disabled and a bounded 4096-token response
+because the generation contract is structured JSON; this prevents reasoning tokens from consuming
+the request timeout before the question set is returned.
+
 Generation validation is controlled by `STRICT_MODE`, which defaults to `true`. With
 `STRICT_MODE=false`, mismatched question counts, option counts, and free-response rubric totals
 are logged as warnings and the model's output is used where it remains valid: surplus questions
